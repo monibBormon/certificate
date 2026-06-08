@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Certificate Verification & Downloader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@300;400;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+    
+    <style>
+        .font-serif-elegant { font-family: 'Cinzel', serif; }
+        .font-sans-clean { font-family: 'Montserrat', sans-serif; }
+        .font-signature { font-family: 'Pinyon Script', cursive; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans-clean min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <div class="w-full max-w-md bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-xl mb-8 transition-all">
+        <h2 class="text-xl font-semibold mb-2 text-center text-emerald-400 font-serif-elegant tracking-wide">Verify Certificate</h2>
+        <p class="text-xs text-slate-400 text-center mb-6">Enter your student ID to fetch and render your official certificate.</p>
+        
+        <form id="verify-form" class="space-y-4">
+            <div>
+                <label for="student-id" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Student ID Number</label>
+                <input 
+                    type="text" 
+                    id="student-id" 
+                    placeholder="e.g., CERT-2026-001" 
+                    class="w-full bg-slate-900 border border-slate-600 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 text-slate-100 placeholder-slate-500 tracking-widest uppercase transition-colors"
+                    required
+                >
+            </div>
+            <button 
+                type="submit" 
+                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-3 rounded-lg text-sm transition-all shadow-lg shadow-emerald-900/40 active:scale-[0.99]"
+            >
+                Generate Certificate
+            </button>
+        </form>
+        
+        <p id="error-message" class="text-rose-400 text-xs text-center mt-3 hidden font-medium"></p>
+    </div>
+
+    <div id="certificate-wrapper" class="w-full max-w-4xl opacity-0 translate-y-4 pointer-events-none transition-all duration-500 ease-out">
+        
+        <div class="flex justify-end mb-4">
+            <button 
+                id="download-btn"
+                class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold uppercase tracking-wider px-5 py-3 rounded-lg transition-colors shadow-lg shadow-emerald-900/20"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Download PDF Certificate
+            </button>
+        </div>
+
+        <div id="certificate-print-area" class="relative w-full aspect-[1.414/1] bg-stone-100 text-stone-800 p-8 sm:p-12 md:p-16 rounded-xl shadow-2xl border-[16px] border-stone-900 overflow-hidden flex flex-col justify-between box-border" style="width: 1000px; max-w: 100%;">
+            
+            <div class="absolute top-0 left-0 w-32 h-32 border-t-4 border-l-4 border-amber-600 opacity-80 m-4 pointer-events-none"></div>
+            <div class="absolute top-0 right-0 w-32 h-32 border-t-4 border-r-4 border-amber-600 opacity-80 m-4 pointer-events-none"></div>
+            <div class="absolute bottom-0 left-0 w-32 h-32 border-b-4 border-l-4 border-amber-600 opacity-80 m-4 pointer-events-none"></div>
+            <div class="absolute bottom-0 right-0 w-32 h-32 border-b-4 border-r-4 border-amber-600 opacity-80 m-4 pointer-events-none"></div>
+            
+            <div class="absolute inset-4 border border-amber-600/40 pointer-events-none"></div>
+
+            <div class="text-center z-10">
+                <div class="flex justify-center items-center gap-2 mb-2">
+                    <span class="text-amber-600 font-serif-elegant font-bold tracking-widest text-sm uppercase">NEXUS DIGITAL ACADEMY</span>
+                </div>
+                <h1 class="font-serif-elegant text-2xl sm:text-4xl md:text-5xl font-bold tracking-wider text-stone-900 mt-4">
+                    CERTIFICATE OF COMPLETION
+                </h1>
+                <div class="h-[2px] w-24 bg-amber-600 mx-auto mt-4 mb-2"></div>
+                <p class="text-[10px] sm:text-xs tracking-[0.25em] font-semibold uppercase text-stone-500">This credential is proudly presented to</p>
+            </div>
+
+            <div class="text-center my-auto z-10">
+                <h2 id="cert-recipient" class="font-serif-elegant text-3xl sm:text-4xl md:text-5xl font-bold text-amber-700 border-b border-stone-300 pb-2 max-w-xl mx-auto italic">
+                    </h2>
+                <p class="text-xs sm:text-sm text-stone-600 max-w-xl mx-auto mt-4 leading-relaxed font-light">
+                    for successfully fulfilling all academic requirements, practical project deployments, and testing frameworks specified for the mastery curriculum of:
+                </p>
+                <h3 id="cert-course" class="font-serif-elegant text-lg sm:text-xl md:text-2xl font-bold text-stone-900 tracking-wide mt-3 uppercase">
+                    </h3>
+            </div>
+
+            <div class="flex justify-between items-end border-t border-stone-200 pt-6 z-10 text-center">
+                
+                <div class="w-1/4">
+                    <p id="cert-date" class="text-xs font-semibold text-stone-800 border-b border-stone-400 pb-1 font-mono">
+                        </p>
+                    <p class="text-[9px] uppercase tracking-wider text-stone-500 mt-1 font-semibold">Date of Issuance</p>
+                </div>
+
+                <div class="relative flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-full border-2 border-dashed border-amber-600/60 bg-stone-50 shadow-inner">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-amber-600 flex flex-col items-center justify-center text-[8px] font-bold text-amber-700 tracking-tighter uppercase font-serif-elegant">
+                        <span>VERIFIED</span>
+                        <span class="my-0.5 text-stone-400">✦ ✦ ✦</span>
+                        <span>SECURE</span>
+                    </div>
+                </div>
+
+                <div class="w-1/4">
+                    <p class="font-signature text-2xl sm:text-3xl text-stone-800 border-b border-stone-400 leading-none pb-0">
+                        Alex Mercer
+                    </p>
+                    <p class="text-[9px] uppercase tracking-wider text-stone-500 mt-1 font-semibold">Authorized Registrar</p>
+                </div>
+            </div>
+
+            <div class="absolute bottom-6 left-8 sm:left-12 md:left-16 text-[9px] text-stone-400 tracking-widest uppercase font-mono font-bold">
+                ID: <span id="cert-id-tag" class="text-stone-600"></span>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Mock Verification Local Database Engine 
+        const mockCertificateDatabase = {
+            "CERT-2026-001": {
+                name: "John Doe",
+                course: "Advanced Next.js Architecture & Production Deployment",
+                date: "June 02, 2026"
+            },
+            "CERT-2026-002": {
+                name: "Jane Smith",
+                course: "MERN Stack Application Development Mastery",
+                date: "May 28, 2026"
+            },
+            "CERT-2026-003": {
+                name: "Alex Johnson",
+                course: "Fintech Web3 Integration & Real-time Trading Panels",
+                date: "April 14, 2026"
+            }
+        };
+
+        const form = document.getElementById('verify-form');
+        const inputId = document.getElementById('student-id');
+        const errorMessage = document.getElementById('error-message');
+        const certWrapper = document.getElementById('certificate-wrapper');
+        const downloadBtn = document.getElementById('download-btn');
+
+        // Render Targets Inside the Certificate Node Layout
+        const certRecipient = document.getElementById('cert-recipient');
+        const certCourse = document.getElementById('cert-course');
+        const certDate = document.getElementById('cert-date');
+        const certIdTag = document.getElementById('cert-id-tag');
+
+        // Current loaded active certificate record tracking string
+        let currentId = "";
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const lookupKey = inputId.value.trim().toUpperCase();
+            const matchingRecord = mockCertificateDatabase[lookupKey];
+
+            if (matchingRecord) {
+                errorMessage.classList.add('hidden');
+                errorMessage.innerText = "";
+                currentId = lookupKey;
+
+                // Populate template
+                certRecipient.innerText = matchingRecord.name;
+                certCourse.innerText = matchingRecord.course;
+                certDate.innerText = matchingRecord.date;
+                certIdTag.innerText = lookupKey;
+
+                // Show certificate view container
+                certWrapper.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+                certWrapper.classList.add('opacity-100', 'translate-y-0');
+                
+                certWrapper.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                certWrapper.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+                errorMessage.innerText = "Error: Invalid ID. Please check the ID code and try again (Try: CERT-2026-001).";
+                errorMessage.classList.remove('hidden');
+            }
+        });
+
+        // html2pdf Engine Implementation
+        downloadBtn.addEventListener('click', function() {
+            const element = document.getElementById('certificate-print-area');
+            
+            // Configuration options for perfect landscape aspect framing
+            const options = {
+                margin:       0,
+                filename:     `Certificate-${currentId || 'Download'}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, logging: false },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'landscape' }
+            };
+
+            // Run generation promise sequence
+            html2pdf().set(options).from(element).save();
+        });
+    </script>
+</body>
+</html>
